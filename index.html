@@ -26,7 +26,7 @@
       margin-bottom: 16px;
       box-shadow: 0 8px 24px rgba(0, 151, 167, 0.06);
     }
-    .login-card { max-width: 410px; margin: 48px auto; }
+    .login-card { max-width: 400px; margin: 48px auto; }
     h1, h2 { margin: 0 0 14px; font-size: 19px; border-left: 4px solid var(--primary); padding-left: 10px; }
     .bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .badge {
@@ -58,26 +58,22 @@
     th { background: #eef9fb; color: #006064; font-weight: 700; }
     .num { text-align: right; }
     .summary-preview { margin-top: 8px; font-size: 13px; color: #007c8a; font-weight: 600; }
-    .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <!-- Đăng nhập -->
     <div id="loginView" class="card login-card">
       <h1>Đăng Nhập DT10</h1>
       <form id="loginForm">
-        <label>Tên đăng nhập / Mã NV</label>
-        <input id="loginIdInput" type="text" required placeholder="VD: admin, tho1, NV01" />
-        <div class="hint">Tự động ghép @dt10.local nếu bạn không nhập @.</div>
+        <label>Tài khoản / Mã NV</label>
+        <input id="loginIdInput" type="text" required placeholder="admin" autocomplete="username" />
         <label>Mật khẩu</label>
-        <input id="passwordInput" type="password" required placeholder="••••••" />
+        <input id="passwordInput" type="password" required placeholder="••••••" autocomplete="current-password" />
         <button type="submit" class="btn-full">Đăng nhập</button>
         <div id="loginMsg" class="msg"></div>
       </form>
     </div>
 
-    <!-- Ứng dụng chính -->
     <div id="appView" class="hidden">
       <div class="card bar">
         <div>
@@ -132,7 +128,7 @@
 
       <div class="card">
         <div class="bar" style="margin-bottom:10px;">
-          <h2 style="margin:0;">Lịch Sử Báo Cáo (Khớp Mã NV)</h2>
+          <h2 style="margin:0;">Lịch Sử Báo Cáo</h2>
           <div class="bar" style="gap:8px;">
             <button id="reloadBtn" class="btn-secondary" type="button">Tải lại</button>
             <button id="exportCsvBtn" type="button">Xuất CSV</button>
@@ -167,11 +163,11 @@
 
     const SUPABASE_URL = "https://dsqswdixknxlwwagcups.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_rSOVbsE071kZhsVJ_ilCQA_SG-mkM7_";
-    const AUTH_DOMAIN = "dt10.local";
-    const QUEUE_KEY = "dt10_supabase_queue_v1";
+    const SESSION_KEY = "dt10_session_v1";
+    const QUEUE_KEY = "dt10_queue_v1";
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    let currentProfile = null;
+    let session = null;
     let latestRows = [];
 
     const $ = (id) => document.getElementById(id);
@@ -188,12 +184,6 @@
       $("syncQueueBtn").textContent = `Đồng bộ chờ (${q.length})`;
     };
 
-    function toAuthEmail(rawInput) {
-      const v = String(rawInput || "").trim().toLowerCase();
-      if (!v) return "";
-      return v.includes("@") ? v : `${v}@${AUTH_DOMAIN}`;
-    }
-
     function updateMeterPreview() {
       const total = parseNum($("soLuong").value) * parseNum($("doDai").value);
       $("meterPreview").textContent = `Tổng mét cây dự kiến: ${fmtNum(total, 2)} m`;
@@ -201,59 +191,61 @@
     $("soLuong").addEventListener("input", updateMeterPreview);
     $("doDai").addEventListener("input", updateMeterPreview);
 
-    async function loadProfile(authUserId) {
-      const { data, error } = await supabase
-        .from("tai_khoan")
-        .select("ma_nv, ten_dang_nhap, ho_ten, xuong_lam, vai_tro, kich_hoat")
-        .eq("auth_user_id", authUserId)
-        .single();
-
-      if (error || !data || !data.kich_hoat) {
-        await supabase.auth.signOut();
-        throw new Error("Tài khoản chưa gắn mã NV hoặc đã bị khóa.");
-      }
-      currentProfile = data;
-      $("profileName").textContent = data.ho_ten;
-      $("profileCode").textContent = data.ma_nv;
-      $("profileRole").textContent = `${data.vai_tro} • ${data.xuong_lam}`;
+    function enterApp(sess) {
+      session = sess;
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(sess));
+      $("profileName").textContent = sess.profile.ho_ten;
+      $("profileCode").textContent = sess.profile.ma_nv;
+      $("profileRole").textContent = `${sess.profile.vai_tro} • ${sess.profile.xuong_lam}`;
       $("ngayThang").value = new Date().toISOString().slice(0, 10);
       $("loginView").classList.add("hidden");
       $("appView").classList.remove("hidden");
       setQueue(getQueue());
-      await loadReports();
-      await flushQueue();
+      loadReports();
+      flushQueue();
     }
 
     $("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       $("loginMsg").textContent = "Đang đăng nhập...";
-      try {
-        const email = toAuthEmail($("loginIdInput").value);
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email,
-          password: $("passwordInput").value
-        });
-        if (error) throw error;
-        await loadProfile(data.user.id);
-        $("loginMsg").textContent = "";
-      } catch (err) {
-        $("loginMsg").textContent = err.message || "Đăng nhập thất bại.";
+      const { data, error } = await supabase.rpc("dt10_login", {
+        p_login: $("loginIdInput").value.trim(),
+        p_password: $("passwordInput").value
+      });
+      if (error) {
+        $("loginMsg").textContent = error.message;
+        return;
       }
+      if (!data?.ok) {
+        $("loginMsg").textContent = data?.error || "Đăng nhập thất bại.";
+        return;
+      }
+      $("loginMsg").textContent = "";
+      enterApp({ token: data.token, profile: data.profile });
     });
 
-    $("logoutBtn").addEventListener("click", async () => {
-      await supabase.auth.signOut();
-      currentProfile = null;
+    $("logoutBtn").addEventListener("click", () => {
+      sessionStorage.removeItem(SESSION_KEY);
+      session = null;
       location.reload();
     });
 
-    async function insertRow(payload) {
-      const { error } = await supabase.from("du_lieu").insert(payload);
+    async function insertRow(item) {
+      const { error } = await supabase.rpc("dt10_report_insert", {
+        p_token: session.token,
+        p_ngay_thang: item.ngay_thang,
+        p_quy_cach: item.quy_cach,
+        p_so_luong: item.so_luong,
+        p_do_dai: item.do_dai,
+        p_thanh_pham: item.thanh_pham,
+        p_con_du: item.con_du,
+        p_ghi_chu: item.ghi_chu
+      });
       if (error) throw error;
     }
 
     async function flushQueue() {
-      if (!currentProfile || !navigator.onLine) return;
+      if (!session || !navigator.onLine) return;
       const q = getQueue();
       if (!q.length) return;
       const remain = [];
@@ -272,10 +264,9 @@
 
     $("reportForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!currentProfile) return;
+      if (!session) return;
 
       const payload = {
-        ma_nv: currentProfile.ma_nv,
         ngay_thang: $("ngayThang").value,
         quy_cach: $("quyCach").value.trim(),
         so_luong: parseNum($("soLuong").value),
@@ -292,7 +283,7 @@
         $("ngayThang").value = new Date().toISOString().slice(0, 10);
         $("conDu").value = "0";
         updateMeterPreview();
-        $("reportMsg").textContent = "Đã lưu báo cáo lên Supabase.";
+        $("reportMsg").textContent = "Đã lưu báo cáo.";
         await loadReports();
       } catch {
         const q = getQueue();
@@ -303,35 +294,13 @@
     });
 
     async function loadReports() {
-      const { data, error } = await supabase
-        .from("du_lieu")
-        .select(`
-          id, ma_nv, ngay_thang, quy_cach, so_luong, do_dai, tong_met, thanh_pham, con_du, ghi_chu,
-          tai_khoan!inner ( ho_ten, xuong_lam )
-        `)
-        .order("ngay_thang", { ascending: false })
-        .order("id", { ascending: false })
-        .limit(200);
-
+      if (!session) return;
+      const { data, error } = await supabase.rpc("dt10_reports_list", { p_token: session.token });
       if (error) {
         $("reportMsg").textContent = "Lỗi tải dữ liệu: " + error.message;
         return;
       }
-
-      latestRows = (data || []).map((r) => ({
-        ma_nv: r.ma_nv,
-        ho_ten: r.tai_khoan.ho_ten,
-        xuong_lam: r.tai_khoan.xuong_lam,
-        ngay_thang: r.ngay_thang,
-        quy_cach: r.quy_cach,
-        so_luong: r.so_luong,
-        do_dai: r.do_dai,
-        tong_met: r.tong_met,
-        thanh_pham: r.thanh_pham,
-        con_du: r.con_du,
-        ghi_chu: r.ghi_chu || ""
-      }));
-
+      latestRows = data || [];
       $("historyBody").innerHTML = latestRows.map((r) => `
         <tr>
           <td>${r.ma_nv}</td>
@@ -344,7 +313,7 @@
           <td class="num">${fmtNum(r.tong_met, 2)}</td>
           <td class="num">${fmtNum(r.thanh_pham, 0)}</td>
           <td class="num">${fmtNum(r.con_du, 2)}</td>
-          <td>${r.ghi_chu}</td>
+          <td>${r.ghi_chu || ""}</td>
         </tr>
       `).join("");
     }
@@ -371,9 +340,9 @@
       a.click();
     });
 
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (sessionData?.session?.user) {
-      try { await loadProfile(sessionData.session.user.id); } catch {}
+    const saved = sessionStorage.getItem(SESSION_KEY);
+    if (saved) {
+      try { enterApp(JSON.parse(saved)); } catch {}
     }
   </script>
 </body>
