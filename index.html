@@ -28,7 +28,7 @@
       box-shadow: 0 8px 24px rgba(0, 151, 167, 0.06);
     }
     .login-card { max-width: 400px; margin: 48px auto; }
-    h1, h2, h3 { margin: 0 0 12px; font-size: 18px; border-left: 4px solid var(--primary); padding-left: 10px; }
+    h1, h2 { margin: 0; font-size: 18px; border-left: 4px solid var(--primary); padding-left: 10px; }
     .bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
     .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
     .tab-btn { background: #e6f6f8; color: #007c8a; }
@@ -55,6 +55,10 @@
       font-size: 13px; cursor: pointer; background: var(--primary); color: #fff;
     }
     button:hover { background: var(--primary-dark); }
+    .btn-plus {
+      width: 36px; height: 36px; padding: 0; border-radius: 10px;
+      font-size: 20px; line-height: 1; display: inline-flex; align-items: center; justify-content: center;
+    }
     .btn-secondary { background: #e6f6f8; color: #007c8a; }
     .btn-secondary:hover { background: #cdeef3; }
     .btn-danger { background: #fdecea; color: var(--danger); }
@@ -67,8 +71,16 @@
     th { background: #eef9fb; color: #006064; font-weight: 700; }
     .num { text-align: right; }
     .summary-preview { margin-top: 8px; font-size: 13px; color: #007c8a; font-weight: 700; }
-    .check-inline { display: flex; align-items: center; gap: 6px; font-size: 13px; margin-top: 10px; }
+    .check-inline { display: flex; align-items: center; gap: 6px; font-size: 13px; margin-top: 8px; }
     .check-inline input { width: auto; }
+    .workshop-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #e6f6f8; color: #007c8a; border-radius: 999px;
+      padding: 5px 12px; font-size: 12px; font-weight: 700;
+    }
+    .chip button { padding: 0 4px; background: transparent; color: var(--danger); font-size: 14px; }
+    .collapse-body { margin-top: 14px; }
   </style>
 </head>
 <body>
@@ -100,77 +112,77 @@
 
       <div class="tabs">
         <button id="tabReportBtn" class="tab-btn active" type="button">Báo cáo & Lịch sử</button>
-        <button id="tabAdminBtn" class="tab-btn hidden" type="button">Quản trị tài khoản & Phân quyền</button>
+        <button id="tabAdminBtn" class="tab-btn hidden" type="button">Quản trị</button>
       </div>
 
+      <!-- TAB 1: BÁO CÁO & LỊCH SỬ -->
       <div id="tabReport">
         <div class="card">
-          <h2>Nhập Báo Cáo Cắt Nhôm</h2>
-          <form id="reportForm">
-            <div class="grid-4">
-              <div>
-                <label>Người báo cáo (Mã NV)</label>
-                <select id="targetMaNv"></select>
+          <div class="bar">
+            <h2>Nhập Báo Cáo Cắt Nhôm</h2>
+            <button id="toggleReportFormBtn" class="btn-plus" type="button" title="Mở/Đóng form nhập">+</button>
+          </div>
+
+          <div id="reportFormWrap" class="collapse-body hidden">
+            <form id="reportForm">
+              <div class="grid-3">
+                <div>
+                  <label>Xưởng làm</label>
+                  <select id="xuongLam" required></select>
+                </div>
+                <div>
+                  <label>Ngày tháng</label>
+                  <input id="ngayThang" type="date" required />
+                </div>
+                <div>
+                  <label>Tên loại / Quy cách</label>
+                  <input id="quyCach" required placeholder="VD: Medusa cắt 54.7cm [2,75m]" />
+                </div>
               </div>
-              <div>
-                <label>Xưởng làm</label>
-                <input id="xuongLam" required placeholder="VD: Xưởng 1" />
+              <div class="grid-4" style="margin-top:8px;">
+                <div>
+                  <label>Số lượng làm (hỗ trợ +)</label>
+                  <input id="soLuong" type="text" required placeholder="VD: 10+8" />
+                </div>
+                <div>
+                  <label>Độ dài (m, hỗ trợ +)</label>
+                  <input id="doDai" type="text" required placeholder="VD: 2+0,75" />
+                </div>
+                <div>
+                  <label>Thành phẩm (hỗ trợ +)</label>
+                  <input id="thanhPham" type="text" required placeholder="VD: 50+40" />
+                </div>
+                <div>
+                  <label>Còn dư (m, hỗ trợ +)</label>
+                  <input id="conDu" type="text" value="0" />
+                </div>
               </div>
-              <div>
-                <label>Phần / Hạng mục</label>
-                <input id="phanLoai" required value="Cắt nhôm" placeholder="VD: Cắt nhôm, Lắp ráp" />
-              </div>
-              <div>
-                <label>Ngày tháng</label>
-                <input id="ngayThang" type="date" required />
-              </div>
-            </div>
-            <div class="grid-5" style="margin-top:8px;">
-              <div style="grid-column: span 2;">
-                <label>Tên loại / Quy cách</label>
-                <input id="quyCach" required placeholder="VD: Medusa cắt 54.7cm [2,75m]" />
-              </div>
-              <div>
-                <label>Số lượng làm (hỗ trợ +)</label>
-                <input id="soLuong" type="text" required placeholder="VD: 10+8" />
-              </div>
-              <div>
-                <label>Độ dài (m, hỗ trợ +)</label>
-                <input id="doDai" type="text" required placeholder="VD: 2+0,75" />
-              </div>
-              <div>
-                <label>Thành phẩm (hỗ trợ +)</label>
-                <input id="thanhPham" type="text" required placeholder="VD: 50+40" />
-              </div>
-            </div>
-            <div class="grid-2" style="margin-top:8px;">
-              <div>
-                <label>Còn dư (m, hỗ trợ +)</label>
-                <input id="conDu" type="text" value="0" />
-              </div>
-              <div>
+              <div style="margin-top:8px;">
                 <label>Ghi chú</label>
                 <input id="ghiChu" placeholder="Ghi chú ca làm, đầu mẩu..." />
               </div>
-            </div>
-            <div class="summary-preview" id="meterPreview">Tổng mét cây dự kiến: 0,00 m</div>
-            <button type="submit" class="btn-full">Lưu báo cáo</button>
-            <div id="reportMsg" class="msg"></div>
-          </form>
+              <div class="summary-preview" id="meterPreview">Tổng mét cây dự kiến: 0,00 m</div>
+              <button type="submit" class="btn-full">Lưu báo cáo</button>
+            </form>
+          </div>
+          <div id="reportMsg" class="msg"></div>
         </div>
 
         <div class="card">
           <div class="bar" style="margin-bottom:10px;">
-            <h2 style="margin:0;">Lịch Sử Báo Cáo</h2>
-            <div class="tabs" style="margin:0;">
-              <button id="modeSeparateBtn" class="tab-btn active" type="button">Danh sách riêng</button>
-              <button id="modeMergedBtn" class="tab-btn" type="button">Gộp chung</button>
+            <h2>Lịch Sử Báo Cáo</h2>
+            <div class="bar" style="gap:8px;">
+              <div class="tabs" style="margin:0;">
+                <button id="modeSeparateBtn" class="tab-btn active" type="button">Danh sách riêng</button>
+                <button id="modeMergedBtn" class="tab-btn" type="button">Gộp chung</button>
+              </div>
+              <button id="exportCsvBtn" type="button">Xuất CSV</button>
             </div>
           </div>
 
           <div class="grid-5" style="margin-bottom:10px;">
             <div>
-              <label>Khoảng thời gian nhanh</label>
+              <label>Khoảng thời gian</label>
               <select id="presetRange">
                 <option value="today">Hôm nay</option>
                 <option value="month" selected>Tháng này</option>
@@ -178,41 +190,22 @@
                 <option value="custom">Từ tháng – Đến tháng</option>
               </select>
             </div>
-            <div>
-              <label>Từ tháng</label>
-              <input id="fromMonth" type="month" />
-            </div>
-            <div>
-              <label>Đến tháng</label>
-              <input id="toMonth" type="month" />
-            </div>
+            <div><label>Từ tháng</label><input id="fromMonth" type="month" /></div>
+            <div><label>Đến tháng</label><input id="toMonth" type="month" /></div>
             <div>
               <label>Xưởng</label>
-              <input id="filterXuong" placeholder="Tất cả xưởng" />
+              <select id="filterXuong"><option value="">Tất cả xưởng</option></select>
             </div>
-            <div>
-              <label>Phần / Người (Mã NV)</label>
-              <div class="grid-2" style="gap:6px;">
-                <input id="filterPhan" placeholder="Phần" />
-                <input id="filterMaNv" placeholder="Mã NV" />
-              </div>
-            </div>
-          </div>
-
-          <div class="bar" style="margin-bottom:10px; justify-content:flex-end;">
-            <div class="bar" style="gap:8px;">
-              <button id="reloadBtn" class="btn-secondary" type="button">Tìm / Tải lại</button>
-              <button id="exportCsvBtn" type="button">Xuất CSV</button>
-            </div>
+            <div><label>Mã NV</label><input id="filterMaNv" placeholder="VD: NV01" /></div>
           </div>
 
           <div id="separateWrap" class="scroll hidden">
             <table>
               <thead>
                 <tr>
-                  <th>Mã NV</th><th>Người báo cáo</th><th>Xưởng</th><th>Phần</th><th>Ngày</th>
-                  <th>Quy cách</th><th class="num">SL</th><th class="num">Dài (m)</th>
-                  <th class="num">Tổng m</th><th class="num">Thành phẩm</th><th class="num">Dư (m)</th><th>Ghi chú</th>
+                  <th>Mã NV</th><th>Người báo cáo</th><th>Xưởng</th><th>Ngày</th><th>Quy cách</th>
+                  <th class="num">SL</th><th class="num">Dài (m)</th><th class="num">Tổng m</th>
+                  <th class="num">Thành phẩm</th><th class="num">Dư (m)</th><th>Ghi chú</th>
                 </tr>
               </thead>
               <tbody id="historyBody"></tbody>
@@ -223,7 +216,7 @@
             <table>
               <thead>
                 <tr>
-                  <th>Xưởng</th><th>Phần</th><th>Quy cách</th><th class="num">Số dòng</th>
+                  <th>Xưởng</th><th>Quy cách</th><th class="num">Số dòng</th>
                   <th class="num">Tổng SL</th><th class="num">Tổng m</th><th class="num">Thành phẩm</th><th class="num">Dư (m)</th>
                 </tr>
               </thead>
@@ -233,47 +226,72 @@
         </div>
       </div>
 
-      <div id="tabAdmin" class="card hidden">
-        <h2>Quản Lý Tài Khoản, Khóa & Phân Quyền Xưởng / Phần</h2>
-        <form id="userForm">
-          <div class="grid-4">
-            <div><label>Mã NV</label><input id="uMaNv" required placeholder="NV02" /></div>
-            <div><label>Tên đăng nhập</label><input id="uLogin" required placeholder="tho1" /></div>
-            <div><label>Họ tên</label><input id="uName" required placeholder="Nguyễn Văn A" /></div>
-            <div><label>Xưởng mặc định</label><input id="uXuong" required placeholder="Xưởng 1" /></div>
+      <!-- TAB 2: QUẢN TRỊ -->
+      <div id="tabAdmin" class="hidden">
+        <!-- Danh sách xưởng -->
+        <div class="card">
+          <h2>Danh Sách Xưởng</h2>
+          <form id="workshopForm" class="bar" style="margin-top:12px;">
+            <input id="newWorkshopInput" placeholder="Tên xưởng mới (VD: Xưởng 3)" required style="max-width:300px;" />
+            <button type="submit">Thêm xưởng</button>
+          </form>
+          <div id="workshopChips" class="workshop-chips"></div>
+        </div>
+
+        <!-- Người dùng -->
+        <div class="card">
+          <div class="bar">
+            <h2>Quản Lý Người Dùng & Phân Quyền Xưởng</h2>
+            <button id="toggleUserFormBtn" class="btn-plus" type="button" title="Thêm/Sửa người dùng">+</button>
           </div>
-          <div class="grid-4" style="margin-top:8px;">
-            <div>
-              <label>Vai trò</label>
-              <select id="uRole">
-                <option value="Thợ cắt">Thợ cắt</option>
-                <option value="Quản trị">Quản trị</option>
-              </select>
-            </div>
-            <div><label>Mật khẩu (để trống nếu giữ cũ)</label><input id="uPass" type="password" placeholder="••••••" /></div>
-            <div><label>Xưởng được phép (phẩy, hoặc ALL)</label><input id="uWorkshops" value="ALL" /></div>
-            <div><label>Phần được phép (phẩy, hoặc ALL)</label><input id="uParts" value="ALL" /></div>
-          </div>
-          <div class="bar" style="margin-top:8px;">
-            <div class="bar" style="gap:16px;">
-              <label class="check-inline"><input id="uActive" type="checkbox" checked /> Kích hoạt (bỏ chọn = Khóa tài khoản)</label>
-              <label class="check-inline"><input id="uReportOthers" type="checkbox" /> Được báo cáo thay người khác</label>
-            </div>
-            <button type="submit">Lưu tài khoản & phân quyền</button>
+
+          <div id="userFormWrap" class="collapse-body hidden">
+            <form id="userForm">
+              <div class="grid-4">
+                <div><label>Mã NV</label><input id="uMaNv" required placeholder="NV02" /></div>
+                <div><label>Tên đăng nhập</label><input id="uLogin" required placeholder="tho1" /></div>
+                <div><label>Họ tên</label><input id="uName" required placeholder="Nguyễn Văn A" /></div>
+                <div>
+                  <label>Xưởng mặc định</label>
+                  <select id="uXuong" required></select>
+                </div>
+              </div>
+              <div class="grid-3" style="margin-top:8px;">
+                <div>
+                  <label>Vai trò</label>
+                  <select id="uRole">
+                    <option value="Thợ cắt">Thợ cắt</option>
+                    <option value="Quản trị">Quản trị</option>
+                  </select>
+                </div>
+                <div><label>Mật khẩu (để trống nếu giữ cũ)</label><input id="uPass" type="password" placeholder="••••••" /></div>
+                <div>
+                  <label>Xưởng được phép báo cáo</label>
+                  <div id="uWorkshopChecks" class="workshop-chips" style="margin-top:2px;"></div>
+                </div>
+              </div>
+              <div class="bar" style="margin-top:8px;">
+                <label class="check-inline"><input id="uActive" type="checkbox" checked /> Kích hoạt (bỏ chọn = Khóa tài khoản)</label>
+                <div class="bar" style="gap:8px;">
+                  <button id="resetUserFormBtn" type="button" class="btn-secondary">Làm mới</button>
+                  <button type="submit">Lưu người dùng</button>
+                </div>
+              </div>
+            </form>
           </div>
           <div id="adminMsg" class="msg"></div>
-        </form>
 
-        <div class="scroll" style="margin-top:14px;">
-          <table>
-            <thead>
-              <tr>
-                <th>Mã NV</th><th>Đăng nhập</th><th>Họ tên</th><th>Xưởng</th><th>Vai trò</th>
-                <th>Xưởng phép</th><th>Phần phép</th><th>Báo cáo thay</th><th>Trạng thái</th><th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody id="usersBody"></tbody>
-          </table>
+          <div class="scroll" style="margin-top:12px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã NV</th><th>Đăng nhập</th><th>Họ tên</th><th>Xưởng</th><th>Vai trò</th>
+                  <th>Xưởng phép</th><th>Trạng thái</th><th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="usersBody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
@@ -293,10 +311,11 @@
     let viewMode = "separate";
     let listVisible = false;
     let usersCache = [];
+    let workshopsCache = [];
+    let filterTimer = null;
 
     const $ = (id) => document.getElementById(id);
 
-    // Tính biểu thức cộng/trừ an toàn (VD: "10+8+2,5" -> 20.5)
     function parseExprNum(v) {
       const s = String(v ?? "").trim().replaceAll(",", ".").replace(/\s+/g, "");
       if (!s) return 0;
@@ -315,12 +334,25 @@
       $("syncQueueBtn").textContent = `Đồng bộ chờ (${q.length})`;
     };
 
+    // Nút + thu gọn / mở rộng
+    function setCollapse(wrapId, btnId, open) {
+      $(wrapId).classList.toggle("hidden", !open);
+      $(btnId).textContent = open ? "−" : "+";
+    }
+    $("toggleReportFormBtn").addEventListener("click", () => {
+      const open = $("reportFormWrap").classList.contains("hidden");
+      setCollapse("reportFormWrap", "toggleReportFormBtn", open);
+    });
+    $("toggleUserFormBtn").addEventListener("click", () => {
+      const open = $("userFormWrap").classList.contains("hidden");
+      setCollapse("userFormWrap", "toggleUserFormBtn", open);
+    });
+
     function bindExprInput(el) {
       el.addEventListener("input", updateMeterPreview);
       el.addEventListener("blur", () => {
         if (String(el.value).includes("+") || String(el.value).includes("-")) {
-          const val = parseExprNum(el.value);
-          el.value = String(val).replace(".", ",");
+          el.value = String(parseExprNum(el.value)).replace(".", ",");
           updateMeterPreview();
         }
       });
@@ -335,10 +367,11 @@
     function monthBounds(ym) {
       if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return null;
       const [y, m] = ym.split("-").map(Number);
-      const start = `${y}-${String(m).padStart(2, "0")}-01`;
       const lastDay = new Date(y, m, 0).getDate();
-      const end = `${y}-${String(m).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
-      return { start, end };
+      return {
+        start: `${y}-${String(m).padStart(2, "0")}-01`,
+        end: `${y}-${String(m).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`
+      };
     }
 
     function computeDateRange() {
@@ -353,6 +386,11 @@
       const bFrom = monthBounds($("fromMonth").value);
       const bTo = monthBounds($("toMonth").value);
       return { from: bFrom?.start || null, to: bTo?.end || null };
+    }
+
+    function scheduleLoadReports() {
+      clearTimeout(filterTimer);
+      filterTimer = setTimeout(loadReports, 220);
     }
 
     function syncListVisibility() {
@@ -375,10 +413,43 @@
       $("tabAdminBtn").classList.toggle("active", tab === "admin");
       $("tabReport").classList.toggle("hidden", tab !== "report");
       $("tabAdmin").classList.toggle("hidden", tab !== "admin");
-      if (tab === "admin") loadUsers();
+      if (tab === "admin") { loadWorkshops(); loadUsers(); }
     }
     $("tabReportBtn").addEventListener("click", () => setTab("report"));
     $("tabAdminBtn").addEventListener("click", () => setTab("admin"));
+
+    function renderWorkshopSelectors() {
+      const names = workshopsCache.map((w) => w.ten_xuong);
+      const p = session?.profile;
+      const allowed = (!p || p.vai_tro === "Quản trị" || (p.allowed_workshops || []).includes("ALL"))
+        ? names
+        : names.filter((n) => (p.allowed_workshops || []).includes(n));
+      const reportOpts = (allowed.length ? allowed : [p?.xuong_lam].filter(Boolean));
+
+      $("xuongLam").innerHTML = reportOpts.map((n) => `<option value="${n}">${n}</option>`).join("");
+      if (p?.xuong_lam && reportOpts.includes(p.xuong_lam)) $("xuongLam").value = p.xuong_lam;
+
+      const curFilter = $("filterXuong").value;
+      $("filterXuong").innerHTML = `<option value="">Tất cả xưởng</option>` + names.map((n) => `<option value="${n}">${n}</option>`).join("");
+      if (curFilter) $("filterXuong").value = curFilter;
+
+      $("uXuong").innerHTML = names.map((n) => `<option value="${n}">${n}</option>`).join("");
+      $("uWorkshopChecks").innerHTML =
+        `<label class="check-inline" style="margin:0;"><input type="checkbox" value="ALL" /> ALL</label>` +
+        names.map((n) => `<label class="check-inline" style="margin:0;"><input type="checkbox" value="${n}" /> ${n}</label>`).join("");
+
+      $("workshopChips").innerHTML = workshopsCache.map((w) => `
+        <span class="chip">${w.ten_xuong}<button type="button" data-del-ws="${w.id}" title="Xóa xưởng">×</button></span>
+      `).join("");
+    }
+
+    async function loadWorkshops() {
+      if (!session) return;
+      const { data, error } = await supabase.rpc("dt10_workshops_list", { p_token: session.token });
+      if (error) return;
+      workshopsCache = data || [];
+      renderWorkshopSelectors();
+    }
 
     function enterApp(sess) {
       session = sess;
@@ -387,7 +458,6 @@
       $("profileName").textContent = p.ho_ten;
       $("profileCode").textContent = p.ma_nv;
       $("profileRole").textContent = `${p.vai_tro} • ${p.xuong_lam}`;
-      $("xuongLam").value = p.xuong_lam || "";
       $("ngayThang").value = new Date().toISOString().slice(0, 10);
       $("fromMonth").value = new Date().toISOString().slice(0, 7);
       $("toMonth").value = new Date().toISOString().slice(0, 7);
@@ -395,12 +465,12 @@
       const isAdmin = p.vai_tro === "Quản trị";
       $("tabAdminBtn").classList.toggle("hidden", !isAdmin);
 
-      $("targetMaNv").innerHTML = `<option value="${p.ma_nv}">${p.ma_nv} - ${p.ho_ten}</option>`;
       $("loginView").classList.add("hidden");
       $("appView").classList.remove("hidden");
+      setCollapse("reportFormWrap", "toggleReportFormBtn", false);
+      setCollapse("userFormWrap", "toggleUserFormBtn", false);
       setQueue(getQueue());
-      listVisible = false;
-      syncListVisibility();
+      loadWorkshops().then(loadReports);
       flushQueue();
       if (isAdmin) loadUsers();
     }
@@ -426,9 +496,7 @@
     async function insertRow(item) {
       const { error } = await supabase.rpc("dt10_report_insert", {
         p_token: session.token,
-        p_target_ma_nv: item.target_ma_nv,
         p_xuong_lam: item.xuong_lam,
-        p_phan_loai: item.phan_loai,
         p_ngay_thang: item.ngay_thang,
         p_quy_cach: item.quy_cach,
         p_so_luong: item.so_luong,
@@ -449,9 +517,7 @@
         try { await insertRow(item); } catch { remain.push(item); }
       }
       setQueue(remain);
-      if (!remain.length) {
-        $("reportMsg").textContent = "Đã đồng bộ hết báo cáo chờ.";
-      }
+      if (!remain.length) $("reportMsg").textContent = "Đã đồng bộ hết báo cáo chờ.";
     }
     $("syncQueueBtn").addEventListener("click", flushQueue);
     window.addEventListener("online", flushQueue);
@@ -460,9 +526,7 @@
       e.preventDefault();
       if (!session) return;
       const payload = {
-        target_ma_nv: $("targetMaNv").value,
-        xuong_lam: $("xuongLam").value.trim(),
-        phan_loai: $("phanLoai").value.trim(),
+        xuong_lam: $("xuongLam").value,
         ngay_thang: $("ngayThang").value,
         quy_cach: $("quyCach").value.trim(),
         so_luong: parseExprNum($("soLuong").value),
@@ -482,7 +546,6 @@
         $("ghiChu").value = "";
         updateMeterPreview();
         $("reportMsg").textContent = "Đã lưu báo cáo.";
-        // Không tự động hiện danh sách sau khi thêm; bấm "Tìm / Tải lại" khi cần xem
       } catch (err) {
         if (!navigator.onLine) {
           const q = getQueue(); q.push(payload); setQueue(q);
@@ -500,8 +563,8 @@
         p_token: session.token,
         p_from: range.from,
         p_to: range.to,
-        p_xuong: $("filterXuong").value.trim() || null,
-        p_phan: $("filterPhan").value.trim() || null,
+        p_xuong: $("filterXuong").value || null,
+        p_phan: null,
         p_ma_nv: $("filterMaNv").value.trim() || null
       });
       if (error) { $("reportMsg").textContent = "Lỗi tải: " + error.message; return; }
@@ -511,10 +574,20 @@
       renderReports();
     }
 
+    // Tự động load khi đổi ngày/tháng/xưởng/mã NV
+    $("presetRange").addEventListener("change", () => {
+      if ($("presetRange").value === "custom") return;
+      loadReports();
+    });
+    $("fromMonth").addEventListener("change", () => { $("presetRange").value = "custom"; loadReports(); });
+    $("toMonth").addEventListener("change", () => { $("presetRange").value = "custom"; loadReports(); });
+    $("filterXuong").addEventListener("change", loadReports);
+    $("filterMaNv").addEventListener("input", scheduleLoadReports);
+
     function renderReports() {
       $("historyBody").innerHTML = latestRows.map((r) => `
         <tr>
-          <td>${r.ma_nv}</td><td>${r.ho_ten}</td><td>${r.xuong_lam}</td><td>${r.phan_loai}</td><td>${r.ngay_thang}</td>
+          <td>${r.ma_nv}</td><td>${r.ho_ten}</td><td>${r.xuong_lam}</td><td>${r.ngay_thang}</td>
           <td>${r.quy_cach}</td><td class="num">${fmtNum(r.so_luong)}</td><td class="num">${fmtNum(r.do_dai, 2)}</td>
           <td class="num">${fmtNum(r.tong_met, 2)}</td><td class="num">${fmtNum(r.thanh_pham)}</td>
           <td class="num">${fmtNum(r.con_du, 2)}</td><td>${r.ghi_chu || ""}</td>
@@ -523,8 +596,8 @@
 
       const map = new Map();
       for (const r of latestRows) {
-        const key = `${r.xuong_lam}||${r.phan_loai}||${r.quy_cach}`;
-        const cur = map.get(key) || { xuong_lam: r.xuong_lam, phan_loai: r.phan_loai, quy_cach: r.quy_cach, count: 0, sl: 0, m: 0, tp: 0, du: 0 };
+        const key = `${r.xuong_lam}||${r.quy_cach}`;
+        const cur = map.get(key) || { xuong_lam: r.xuong_lam, quy_cach: r.quy_cach, count: 0, sl: 0, m: 0, tp: 0, du: 0 };
         cur.count += 1;
         cur.sl += Number(r.so_luong || 0);
         cur.m += Number(r.tong_met || 0);
@@ -534,21 +607,19 @@
       }
       $("mergedBody").innerHTML = [...map.values()].map((g) => `
         <tr>
-          <td>${g.xuong_lam}</td><td>${g.phan_loai}</td><td>${g.quy_cach}</td><td class="num">${g.count}</td>
+          <td>${g.xuong_lam}</td><td>${g.quy_cach}</td><td class="num">${g.count}</td>
           <td class="num">${fmtNum(g.sl)}</td><td class="num">${fmtNum(g.m, 2)}</td>
           <td class="num">${fmtNum(g.tp)}</td><td class="num">${fmtNum(g.du, 2)}</td>
         </tr>
       `).join("");
     }
 
-    $("reloadBtn").addEventListener("click", loadReports);
-
     $("exportCsvBtn").addEventListener("click", () => {
-      const headers = ["Mã NV", "Người báo cáo", "Xưởng", "Phần", "Ngày", "Quy cách", "SL", "Dài (m)", "Tổng m", "Thành phẩm", "Dư (m)", "Ghi chú"];
+      const headers = ["Mã NV", "Người báo cáo", "Xưởng", "Ngày", "Quy cách", "SL", "Dài (m)", "Tổng m", "Thành phẩm", "Dư (m)", "Ghi chú"];
       const esc = (v) => `"${String(v ?? "").replaceAll('"', '""')}"`;
       const lines = [
         headers.map(esc).join(","),
-        ...latestRows.map((r) => [r.ma_nv, r.ho_ten, r.xuong_lam, r.phan_loai, r.ngay_thang, r.quy_cach, r.so_luong, r.do_dai, r.tong_met, r.thanh_pham, r.con_du, r.ghi_chu].map(esc).join(","))
+        ...latestRows.map((r) => [r.ma_nv, r.ho_ten, r.xuong_lam, r.ngay_thang, r.quy_cach, r.so_luong, r.do_dai, r.tong_met, r.thanh_pham, r.con_du, r.ghi_chu].map(esc).join(","))
       ];
       const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
@@ -557,30 +628,49 @@
       a.click();
     });
 
+    // Xưởng CRUD
+    $("workshopForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const { error } = await supabase.rpc("dt10_workshop_add", {
+        p_token: session.token,
+        p_ten_xuong: $("newWorkshopInput").value.trim()
+      });
+      if (error) { $("adminMsg").textContent = error.message; return; }
+      $("newWorkshopInput").value = "";
+      $("adminMsg").textContent = "Đã thêm xưởng.";
+      await loadWorkshops();
+    });
+
+    $("workshopChips").addEventListener("click", async (e) => {
+      const id = e.target.dataset.delWs;
+      if (!id) return;
+      const { error } = await supabase.rpc("dt10_workshop_delete", { p_token: session.token, p_id: Number(id) });
+      if (error) { $("adminMsg").textContent = error.message; return; }
+      await loadWorkshops();
+    });
+
+    // Người dùng CRUD
+    function resetUserForm() {
+      $("userForm").reset();
+      $("uActive").checked = true;
+      $("uWorkshopChecks").querySelectorAll("input[type=checkbox]").forEach((cb) => { cb.checked = cb.value === "ALL"; });
+    }
+    $("resetUserFormBtn").addEventListener("click", resetUserForm);
+
     async function loadUsers() {
       if (!session || session.profile.vai_tro !== "Quản trị") return;
       const { data, error } = await supabase.rpc("dt10_admin_users_list", { p_token: session.token });
       if (error) { $("adminMsg").textContent = error.message; return; }
       usersCache = data || [];
-
-      const p = session.profile;
-      const opts = [`<option value="${p.ma_nv}">${p.ma_nv} - ${p.ho_ten}</option>`];
-      for (const u of usersCache) {
-        if (u.ma_nv !== p.ma_nv && u.kich_hoat) {
-          opts.push(`<option value="${u.ma_nv}">${u.ma_nv} - ${u.ho_ten}</option>`);
-        }
-      }
-      $("targetMaNv").innerHTML = opts.join("");
-
       $("usersBody").innerHTML = usersCache.map((u) => `
         <tr>
           <td>${u.ma_nv}</td><td>${u.ten_dang_nhap}</td><td>${u.ho_ten}</td><td>${u.xuong_lam}</td><td>${u.vai_tro}</td>
-          <td>${(u.allowed_workshops || []).join(", ")}</td><td>${(u.allowed_parts || []).join(", ")}</td>
-          <td>${u.can_report_for_others ? "Có" : "Không"}</td>
+          <td>${(u.allowed_workshops || []).join(", ")}</td>
           <td><span class="badge ${u.kich_hoat ? "" : "badge-off"}">${u.kich_hoat ? "Hoạt động" : "Đã khóa"}</span></td>
           <td>
             <button type="button" class="btn-secondary" data-edit="${u.ma_nv}">Sửa</button>
-            <button type="button" class="btn-danger" data-toggle="${u.ma_nv}">${u.kich_hoat ? "Khóa" : "Mở"}</button>
+            <button type="button" class="btn-secondary" data-toggle="${u.ma_nv}">${u.kich_hoat ? "Khóa" : "Mở"}</button>
+            <button type="button" class="btn-danger" data-delete="${u.ma_nv}">Xóa</button>
           </td>
         </tr>
       `).join("");
@@ -589,60 +679,62 @@
     $("usersBody").addEventListener("click", async (e) => {
       const editId = e.target.dataset.edit;
       const toggleId = e.target.dataset.toggle;
+      const deleteId = e.target.dataset.delete;
+
       if (editId) {
         const u = usersCache.find((x) => x.ma_nv === editId);
         if (!u) return;
+        setCollapse("userFormWrap", "toggleUserFormBtn", true);
         $("uMaNv").value = u.ma_nv;
         $("uLogin").value = u.ten_dang_nhap;
         $("uName").value = u.ho_ten;
         $("uXuong").value = u.xuong_lam;
         $("uRole").value = u.vai_tro;
         $("uPass").value = "";
-        $("uWorkshops").value = (u.allowed_workshops || []).join(", ");
-        $("uParts").value = (u.allowed_parts || []).join(", ");
         $("uActive").checked = !!u.kich_hoat;
-        $("uReportOthers").checked = !!u.can_report_for_others;
+        const set = new Set(u.allowed_workshops || []);
+        $("uWorkshopChecks").querySelectorAll("input[type=checkbox]").forEach((cb) => { cb.checked = set.has(cb.value); });
       }
       if (toggleId) {
         const u = usersCache.find((x) => x.ma_nv === toggleId);
         if (!u) return;
         const { error } = await supabase.rpc("dt10_admin_user_upsert", {
-          p_token: session.token,
-          p_ma_nv: u.ma_nv,
-          p_ten_dang_nhap: u.ten_dang_nhap,
-          p_ho_ten: u.ho_ten,
-          p_xuong_lam: u.xuong_lam,
-          p_vai_tro: u.vai_tro,
-          p_kich_hoat: !u.kich_hoat,
-          p_password: null,
-          p_allowed_workshops: u.allowed_workshops || ["ALL"],
-          p_allowed_parts: u.allowed_parts || ["ALL"],
-          p_can_report_for_others: !!u.can_report_for_others
+          p_token: session.token, p_ma_nv: u.ma_nv, p_ten_dang_nhap: u.ten_dang_nhap,
+          p_ho_ten: u.ho_ten, p_xuong_lam: u.xuong_lam, p_vai_tro: u.vai_tro,
+          p_kich_hoat: !u.kich_hoat, p_password: null,
+          p_allowed_workshops: u.allowed_workshops || ["ALL"], p_allowed_parts: ["ALL"], p_can_report_for_others: false
         });
         if (error) { $("adminMsg").textContent = error.message; return; }
+        await loadUsers();
+      }
+      if (deleteId) {
+        if (!confirm(`Xóa tài khoản ${deleteId}?`)) return;
+        const { error } = await supabase.rpc("dt10_admin_user_delete", { p_token: session.token, p_ma_nv: deleteId });
+        if (error) { $("adminMsg").textContent = error.message; return; }
+        $("adminMsg").textContent = `Đã xóa ${deleteId}.`;
         await loadUsers();
       }
     });
 
     $("userForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const splitCsv = (v) => String(v || "").split(",").map((s) => s.trim()).filter(Boolean);
+      const checkedWs = [...$("uWorkshopChecks").querySelectorAll("input[type=checkbox]:checked")].map((cb) => cb.value);
       const { error } = await supabase.rpc("dt10_admin_user_upsert", {
         p_token: session.token,
         p_ma_nv: $("uMaNv").value.trim(),
         p_ten_dang_nhap: $("uLogin").value.trim(),
         p_ho_ten: $("uName").value.trim(),
-        p_xuong_lam: $("uXuong").value.trim(),
+        p_xuong_lam: $("uXuong").value,
         p_vai_tro: $("uRole").value,
         p_kich_hoat: $("uActive").checked,
         p_password: $("uPass").value || null,
-        p_allowed_workshops: splitCsv($("uWorkshops").value) || ["ALL"],
-        p_allowed_parts: splitCsv($("uParts").value) || ["ALL"],
-        p_can_report_for_others: $("uReportOthers").checked
+        p_allowed_workshops: checkedWs.length ? checkedWs : ["ALL"],
+        p_allowed_parts: ["ALL"],
+        p_can_report_for_others: false
       });
       if (error) { $("adminMsg").textContent = error.message; return; }
       $("uPass").value = "";
-      $("adminMsg").textContent = "Đã lưu tài khoản và phân quyền.";
+      $("adminMsg").textContent = "Đã lưu người dùng.";
       await loadUsers();
     });
 
