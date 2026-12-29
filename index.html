@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Báo Cáo Sản Xuất DT10</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #26c6da;
+      --primary-dark: #0097a7;
+      --bg: #f3f9fa;
+      --card: #ffffff;
+      --text: #102a30;
+      --muted: #5a767c;
+      --border: #d5e8ec;
+    }
+    * { box-sizing: border-box; font-family: "Plus Jakarta Sans", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    .wrap { max-width: 920px; margin: 0 auto; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 24px rgba(0, 151, 167, 0.06);
+    }
+    .login-card { max-width: 400px; margin: 48px auto; }
+    h1, h2 { margin: 0 0 14px; font-size: 19px; border-left: 4px solid var(--primary); padding-left: 10px; }
+    .bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      background: #e0f7fa; color: #007c8a; font-size: 12px; font-weight: 700; margin-left: 6px;
+    }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 5px; }
+    input, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 14px; outline: none; background: #fff;
+    }
+    input:focus, textarea:focus { border-color: var(--primary); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 680px) { .grid-2, .grid-4 { grid-template-columns: 1fr; } }
+    button {
+      border: 0; border-radius: 10px; padding: 11px 16px; font-weight: 700;
+      font-size: 14px; cursor: pointer; background: var(--primary); color: #fff;
+    }
+    button:hover { background: var(--primary-dark); }
+    .btn-secondary { background: #e6f6f8; color: #007c8a; }
+    .btn-secondary:hover { background: #cdeef3; }
+    .btn-full { width: 100%; margin-top: 14px; }
+    .msg { margin-top: 10px; font-size: 13px; color: var(--muted); min-height: 18px; }
+    .hidden { display: none; }
+    .scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid #eaf2f4; text-align: left; white-space: nowrap; }
+    th { background: #eef9fb; color: #006064; font-weight: 700; }
+    .num { text-align: right; }
+    .summary-preview {
+      margin-top: 8px; font-size: 13px; color: #007c8a; font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Đăng nhập -->
+    <div id="loginView" class="card login-card">
+      <h1>Đăng Nhập DT10</h1>
+      <form id="loginForm">
+        <label>Email tài khoản (Supabase Auth)</label>
+        <input id="emailInput" type="email" required placeholder="admin@dt10.local" />
+        <label>Mật khẩu</label>
+        <input id="passwordInput" type="password" required placeholder="••••••" />
+        <button type="submit" class="btn-full">Đăng nhập</button>
+        <div id="loginMsg" class="msg"></div>
+      </form>
+    </div>
+
+    <!-- Ứng dụng chính -->
+    <div id="appView" class="hidden">
+      <div class="card bar">
+        <div>
+          <strong id="profileName"></strong>
+          <span id="profileCode" class="badge"></span>
+          <span id="profileRole" class="badge"></span>
+        </div>
+        <div class="bar" style="gap:8px;">
+          <button id="syncQueueBtn" class="btn-secondary" type="button">Đồng bộ chờ (0)</button>
+          <button id="logoutBtn" class="btn-secondary" type="button">Đăng xuất</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Nhập Báo Cáo Cắt Nhôm</h2>
+        <form id="reportForm">
+          <div class="grid-2">
+            <div>
+              <label>Ngày tháng</label>
+              <input id="ngayThang" type="date" required />
+            </div>
+            <div>
+              <label>Tên loại / Quy cách</label>
+              <input id="quyCach" required placeholder="VD: Medusa cắt 54.7cm [2,75m]" />
+            </div>
+          </div>
+          <div class="grid-4">
+            <div>
+              <label>Số lượng làm</label>
+              <input id="soLuong" type="text" required placeholder="VD: 18" />
+            </div>
+            <div>
+              <label>Độ dài (m)</label>
+              <input id="doDai" type="text" required placeholder="VD: 2,75" />
+            </div>
+            <div>
+              <label>Thành phẩm</label>
+              <input id="thanhPham" type="text" required placeholder="VD: 90" />
+            </div>
+            <div>
+              <label>Còn dư (m)</label>
+              <input id="conDu" type="text" value="0" />
+            </div>
+          </div>
+          <div class="summary-preview" id="meterPreview">Tổng mét cây dự kiến: 0,00 m</div>
+          <label>Ghi chú</label>
+          <textarea id="ghiChu" rows="2" placeholder="Ghi chú ca làm, đầu mẩu..."></textarea>
+          <button type="submit" class="btn-full">Lưu báo cáo</button>
+          <div id="reportMsg" class="msg"></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="bar" style="margin-bottom:10px;">
+          <h2 style="margin:0;">Lịch Sử Báo Cáo (Khớp Mã NV)</h2>
+          <div class="bar" style="gap:8px;">
+            <button id="reloadBtn" class="btn-secondary" type="button">Tải lại</button>
+            <button id="exportCsvBtn" type="button">Xuất CSV</button>
+          </div>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã NV</th>
+                <th>Người báo cáo</th>
+                <th>Xưởng</th>
+                <th>Ngày tháng</th>
+                <th>Tên loại / Quy cách</th>
+                <th class="num">Số lượng</th>
+                <th class="num">Độ dài (m)</th>
+                <th class="num">Tổng mét (m)</th>
+                <th class="num">Thành phẩm</th>
+                <th class="num">Còn dư (m)</th>
+                <th>Ghi chú</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+    // THAY 2 GIÁ TRỊ NÀY TỪ SUPABASE -> PROJECT SETTINGS -> API
+    const SUPABASE_URL = "https://YOUR_PROJECT.supabase.co";
+    const SUPABASE_ANON_KEY = "YOUR_ANON_KEY";
+    const QUEUE_KEY = "dt10_supabase_queue_v1";
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let currentProfile = null;
+    let latestRows = [];
+
+    const $ = (id) => document.getElementById(id);
+    const parseNum = (v) => {
+      const n = Number(String(v ?? "").trim().replace(",", "."));
+      return Number.isFinite(n) ? n : 0;
+    };
+    const fmtNum = (n, d = 0) =>
+      Number(n || 0).toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+    const getQueue = () => JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]");
+    const setQueue = (q) => {
+      localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+      $("syncQueueBtn").textContent = `Đồng bộ chờ (${q.length})`;
+    };
+
+    function updateMeterPreview() {
+      const total = parseNum($("soLuong").value) * parseNum($("doDai").value);
+      $("meterPreview").textContent = `Tổng mét cây dự kiến: ${fmtNum(total, 2)} m`;
+    }
+    $("soLuong").addEventListener("input", updateMeterPreview);
+    $("doDai").addEventListener("input", updateMeterPreview);
+
+    async function loadProfile(authUserId) {
+      const { data, error } = await supabase
+        .from("tai_khoan")
+        .select("ma_nv, ten_dang_nhap, ho_ten, xuong_lam, vai_tro, kich_hoat")
+        .eq("auth_user_id", authUserId)
+        .single();
+
+      if (error || !data || !data.kich_hoat) {
+        await supabase.auth.signOut();
+        throw new Error("Tài khoản chưa gắn mã NV hoặc đã bị khóa.");
+      }
+      currentProfile = data;
+      $("profileName").textContent = data.ho_ten;
+      $("profileCode").textContent = data.ma_nv;
+      $("profileRole").textContent = `${data.vai_tro} • ${data.xuong_lam}`;
+      $("ngayThang").value = new Date().toISOString().slice(0, 10);
+      $("loginView").classList.add("hidden");
+      $("appView").classList.remove("hidden");
+      setQueue(getQueue());
+      await loadReports();
+      await flushQueue();
+    }
+
+    $("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("loginMsg").textContent = "Đang đăng nhập...";
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: $("emailInput").value.trim(),
+          password: $("passwordInput").value
+        });
+        if (error) throw error;
+        await loadProfile(data.user.id);
+        $("loginMsg").textContent = "";
+      } catch (err) {
+        $("loginMsg").textContent = err.message || "Đăng nhập thất bại.";
+      }
+    });
+
+    $("logoutBtn").addEventListener("click", async () => {
+      await supabase.auth.signOut();
+      currentProfile = null;
+      location.reload();
+    });
+
+    async function insertRow(payload) {
+      const { error } = await supabase.from("du_lieu").insert(payload);
+      if (error) throw error;
+    }
+
+    async function flushQueue() {
+      if (!currentProfile || !navigator.onLine) return;
+      const q = getQueue();
+      if (!q.length) return;
+      const remain = [];
+      for (const item of q) {
+        try { await insertRow(item); } catch { remain.push(item); }
+      }
+      setQueue(remain);
+      if (!remain.length) {
+        $("reportMsg").textContent = "Đã đồng bộ hết báo cáo chờ.";
+        await loadReports();
+      }
+    }
+
+    $("syncQueueBtn").addEventListener("click", flushQueue);
+    window.addEventListener("online", flushQueue);
+
+    $("reportForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentProfile) return;
+
+      const payload = {
+        ma_nv: currentProfile.ma_nv,
+        ngay_thang: $("ngayThang").value,
+        quy_cach: $("quyCach").value.trim(),
+        so_luong: parseNum($("soLuong").value),
+        do_dai: parseNum($("doDai").value),
+        thanh_pham: parseNum($("thanhPham").value),
+        con_du: parseNum($("conDu").value),
+        ghi_chu: $("ghiChu").value.trim()
+      };
+
+      $("reportMsg").textContent = "Đang lưu...";
+      try {
+        await insertRow(payload);
+        $("reportForm").reset();
+        $("ngayThang").value = new Date().toISOString().slice(0, 10);
+        $("conDu").value = "0";
+        updateMeterPreview();
+        $("reportMsg").textContent = "Đã lưu báo cáo lên Supabase.";
+        await loadReports();
+      } catch {
+        const q = getQueue();
+        q.push(payload);
+        setQueue(q);
+        $("reportMsg").textContent = `Mất kết nối — đã lưu tạm (${q.length} bản chờ).`;
+      }
+    });
+
+    async function loadReports() {
+      const { data, error } = await supabase
+        .from("du_lieu")
+        .select(`
+          id, ma_nv, ngay_thang, quy_cach, so_luong, do_dai, tong_met, thanh_pham, con_du, ghi_chu,
+          tai_khoan!inner ( ho_ten, xuong_lam )
+        `)
+        .order("ngay_thang", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(200);
+
+      if (error) {
+        $("reportMsg").textContent = "Lỗi tải dữ liệu: " + error.message;
+        return;
+      }
+
+      latestRows = (data || []).map((r) => ({
+        ma_nv: r.ma_nv,
+        ho_ten: r.tai_khoan.ho_ten,
+        xuong_lam: r.tai_khoan.xuong_lam,
+        ngay_thang: r.ngay_thang,
+        quy_cach: r.quy_cach,
+        so_luong: r.so_luong,
+        do_dai: r.do_dai,
+        tong_met: r.tong_met,
+        thanh_pham: r.thanh_pham,
+        con_du: r.con_du,
+        ghi_chu: r.ghi_chu || ""
+      }));
+
+      $("historyBody").innerHTML = latestRows.map((r) => `
+        <tr>
+          <td>${r.ma_nv}</td>
+          <td>${r.ho_ten}</td>
+          <td>${r.xuong_lam}</td>
+          <td>${r.ngay_thang}</td>
+          <td>${r.quy_cach}</td>
+          <td class="num">${fmtNum(r.so_luong, 0)}</td>
+          <td class="num">${fmtNum(r.do_dai, 2)}</td>
+          <td class="num">${fmtNum(r.tong_met, 2)}</td>
+          <td class="num">${fmtNum(r.thanh_pham, 0)}</td>
+          <td class="num">${fmtNum(r.con_du, 2)}</td>
+          <td>${r.ghi_chu}</td>
+        </tr>
+      `).join("");
+    }
+
+    $("reloadBtn").addEventListener("click", loadReports);
+
+    $("exportCsvBtn").addEventListener("click", () => {
+      const headers = [
+        "Mã NV", "Người báo cáo", "Xưởng làm", "Ngày tháng", "Tên loại / Quy cách",
+        "Số lượng làm", "Độ dài (m)", "Tổng mét cây (m)", "Thành phẩm", "Còn dư (m)", "Ghi chú"
+      ];
+      const esc = (v) => `"${String(v ?? "").replaceAll('"', '""')}"`;
+      const lines = [
+        headers.map(esc).join(","),
+        ...latestRows.map((r) => [
+          r.ma_nv, r.ho_ten, r.xuong_lam, r.ngay_thang, r.quy_cach,
+          r.so_luong, r.do_dai, r.tong_met, r.thanh_pham, r.con_du, r.ghi_chu
+        ].map(esc).join(","))
+      ];
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `BaoCao_DT10_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    });
+
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (sessionData?.session?.user) {
+      try { await loadProfile(sessionData.session.user.id); } catch {}
+    }
+  </script>
+</body>
+</html>
