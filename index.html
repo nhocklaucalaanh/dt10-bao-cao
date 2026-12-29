@@ -103,7 +103,6 @@
         <button id="tabAdminBtn" class="tab-btn hidden" type="button">Quản trị tài khoản & Phân quyền</button>
       </div>
 
-      <!-- TAB 1: BÁO CÁO & LỊCH SỬ -->
       <div id="tabReport">
         <div class="card">
           <h2>Nhập Báo Cáo Cắt Nhôm</h2>
@@ -132,21 +131,21 @@
                 <input id="quyCach" required placeholder="VD: Medusa cắt 54.7cm [2,75m]" />
               </div>
               <div>
-                <label>Số lượng làm</label>
-                <input id="soLuong" type="text" required placeholder="VD: 18" />
+                <label>Số lượng làm (hỗ trợ +)</label>
+                <input id="soLuong" type="text" required placeholder="VD: 10+8" />
               </div>
               <div>
-                <label>Độ dài (m)</label>
-                <input id="doDai" type="text" required placeholder="VD: 2,75" />
+                <label>Độ dài (m, hỗ trợ +)</label>
+                <input id="doDai" type="text" required placeholder="VD: 2+0,75" />
               </div>
               <div>
-                <label>Thành phẩm</label>
-                <input id="thanhPham" type="text" required placeholder="VD: 90" />
+                <label>Thành phẩm (hỗ trợ +)</label>
+                <input id="thanhPham" type="text" required placeholder="VD: 50+40" />
               </div>
             </div>
             <div class="grid-2" style="margin-top:8px;">
               <div>
-                <label>Còn dư (m)</label>
+                <label>Còn dư (m, hỗ trợ +)</label>
                 <input id="conDu" type="text" value="0" />
               </div>
               <div>
@@ -200,15 +199,14 @@
             </div>
           </div>
 
-          <div class="bar" style="margin-bottom:10px;">
-            <div id="totalSummary" class="summary-preview" style="margin:0;"></div>
+          <div class="bar" style="margin-bottom:10px; justify-content:flex-end;">
             <div class="bar" style="gap:8px;">
               <button id="reloadBtn" class="btn-secondary" type="button">Tìm / Tải lại</button>
               <button id="exportCsvBtn" type="button">Xuất CSV</button>
             </div>
           </div>
 
-          <div id="separateWrap" class="scroll">
+          <div id="separateWrap" class="scroll hidden">
             <table>
               <thead>
                 <tr>
@@ -235,7 +233,6 @@
         </div>
       </div>
 
-      <!-- TAB 2: QUẢN TRỊ (CHỈ ADMIN) -->
       <div id="tabAdmin" class="card hidden">
         <h2>Quản Lý Tài Khoản, Khóa & Phân Quyền Xưởng / Phần</h2>
         <form id="userForm">
@@ -294,13 +291,21 @@
     let session = null;
     let latestRows = [];
     let viewMode = "separate";
+    let listVisible = false;
     let usersCache = [];
 
     const $ = (id) => document.getElementById(id);
-    const parseNum = (v) => {
-      const n = Number(String(v ?? "").trim().replace(",", "."));
-      return Number.isFinite(n) ? n : 0;
-    };
+
+    // Tính biểu thức cộng/trừ an toàn (VD: "10+8+2,5" -> 20.5)
+    function parseExprNum(v) {
+      const s = String(v ?? "").trim().replaceAll(",", ".").replace(/\s+/g, "");
+      if (!s) return 0;
+      const tokens = s.match(/[+-]?(?:\d+(?:\.\d*)?|\.\d+)/g);
+      if (!tokens || tokens.join("") !== s) return 0;
+      const sum = tokens.reduce((acc, t) => acc + Number(t), 0);
+      return Number.isFinite(sum) ? sum : 0;
+    }
+
     const fmtNum = (n, d = 0) =>
       Number(n || 0).toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
 
@@ -310,12 +315,22 @@
       $("syncQueueBtn").textContent = `Đồng bộ chờ (${q.length})`;
     };
 
+    function bindExprInput(el) {
+      el.addEventListener("input", updateMeterPreview);
+      el.addEventListener("blur", () => {
+        if (String(el.value).includes("+") || String(el.value).includes("-")) {
+          const val = parseExprNum(el.value);
+          el.value = String(val).replace(".", ",");
+          updateMeterPreview();
+        }
+      });
+    }
+    ["soLuong", "doDai", "thanhPham", "conDu"].forEach((id) => bindExprInput($(id)));
+
     function updateMeterPreview() {
-      const total = parseNum($("soLuong").value) * parseNum($("doDai").value);
+      const total = parseExprNum($("soLuong").value) * parseExprNum($("doDai").value);
       $("meterPreview").textContent = `Tổng mét cây dự kiến: ${fmtNum(total, 2)} m`;
     }
-    $("soLuong").addEventListener("input", updateMeterPreview);
-    $("doDai").addEventListener("input", updateMeterPreview);
 
     function monthBounds(ym) {
       if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return null;
@@ -340,12 +355,16 @@
       return { from: bFrom?.start || null, to: bTo?.end || null };
     }
 
+    function syncListVisibility() {
+      $("separateWrap").classList.toggle("hidden", !listVisible || viewMode !== "separate");
+      $("mergedWrap").classList.toggle("hidden", !listVisible || viewMode !== "merged");
+    }
+
     function setMode(mode) {
       viewMode = mode;
       $("modeSeparateBtn").classList.toggle("active", mode === "separate");
       $("modeMergedBtn").classList.toggle("active", mode === "merged");
-      $("separateWrap").classList.toggle("hidden", mode !== "separate");
-      $("mergedWrap").classList.toggle("hidden", mode !== "merged");
+      syncListVisibility();
       renderReports();
     }
     $("modeSeparateBtn").addEventListener("click", () => setMode("separate"));
@@ -380,7 +399,8 @@
       $("loginView").classList.add("hidden");
       $("appView").classList.remove("hidden");
       setQueue(getQueue());
-      loadReports();
+      listVisible = false;
+      syncListVisibility();
       flushQueue();
       if (isAdmin) loadUsers();
     }
@@ -431,7 +451,6 @@
       setQueue(remain);
       if (!remain.length) {
         $("reportMsg").textContent = "Đã đồng bộ hết báo cáo chờ.";
-        await loadReports();
       }
     }
     $("syncQueueBtn").addEventListener("click", flushQueue);
@@ -446,10 +465,10 @@
         phan_loai: $("phanLoai").value.trim(),
         ngay_thang: $("ngayThang").value,
         quy_cach: $("quyCach").value.trim(),
-        so_luong: parseNum($("soLuong").value),
-        do_dai: parseNum($("doDai").value),
-        thanh_pham: parseNum($("thanhPham").value),
-        con_du: parseNum($("conDu").value),
+        so_luong: parseExprNum($("soLuong").value),
+        do_dai: parseExprNum($("doDai").value),
+        thanh_pham: parseExprNum($("thanhPham").value),
+        con_du: parseExprNum($("conDu").value),
         ghi_chu: $("ghiChu").value.trim()
       };
       $("reportMsg").textContent = "Đang lưu...";
@@ -463,7 +482,7 @@
         $("ghiChu").value = "";
         updateMeterPreview();
         $("reportMsg").textContent = "Đã lưu báo cáo.";
-        await loadReports();
+        // Không tự động hiện danh sách sau khi thêm; bấm "Tìm / Tải lại" khi cần xem
       } catch (err) {
         if (!navigator.onLine) {
           const q = getQueue(); q.push(payload); setQueue(q);
@@ -487,17 +506,12 @@
       });
       if (error) { $("reportMsg").textContent = "Lỗi tải: " + error.message; return; }
       latestRows = data || [];
+      listVisible = true;
+      syncListVisibility();
       renderReports();
     }
 
     function renderReports() {
-      const sumSl = latestRows.reduce((a, r) => a + Number(r.so_luong || 0), 0);
-      const sumM = latestRows.reduce((a, r) => a + Number(r.tong_met || 0), 0);
-      const sumTp = latestRows.reduce((a, r) => a + Number(r.thanh_pham || 0), 0);
-      const sumDu = latestRows.reduce((a, r) => a + Number(r.con_du || 0), 0);
-      $("totalSummary").textContent =
-        `Tổng ${latestRows.length} dòng • SL: ${fmtNum(sumSl)} • Tổng m: ${fmtNum(sumM, 2)} • TP: ${fmtNum(sumTp)} • Dư: ${fmtNum(sumDu, 2)} m`;
-
       $("historyBody").innerHTML = latestRows.map((r) => `
         <tr>
           <td>${r.ma_nv}</td><td>${r.ho_ten}</td><td>${r.xuong_lam}</td><td>${r.phan_loai}</td><td>${r.ngay_thang}</td>
@@ -528,7 +542,6 @@
     }
 
     $("reloadBtn").addEventListener("click", loadReports);
-    $("presetRange").addEventListener("change", loadReports);
 
     $("exportCsvBtn").addEventListener("click", () => {
       const headers = ["Mã NV", "Người báo cáo", "Xưởng", "Phần", "Ngày", "Quy cách", "SL", "Dài (m)", "Tổng m", "Thành phẩm", "Dư (m)", "Ghi chú"];
