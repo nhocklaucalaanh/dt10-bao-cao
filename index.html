@@ -17,7 +17,7 @@
     }
     * { box-sizing: border-box; font-family: "Plus Jakarta Sans", sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
-    .wrap { max-width: 920px; margin: 0 auto; }
+    .wrap { max-width: 960px; margin: 0 auto; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -26,7 +26,7 @@
       margin-bottom: 16px;
       box-shadow: 0 8px 24px rgba(0, 151, 167, 0.06);
     }
-    .login-card { max-width: 400px; margin: 48px auto; }
+    .login-card { max-width: 410px; margin: 48px auto; }
     h1, h2 { margin: 0 0 14px; font-size: 19px; border-left: 4px solid var(--primary); padding-left: 10px; }
     .bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .badge {
@@ -57,9 +57,8 @@
     th, td { padding: 9px 8px; border-bottom: 1px solid #eaf2f4; text-align: left; white-space: nowrap; }
     th { background: #eef9fb; color: #006064; font-weight: 700; }
     .num { text-align: right; }
-    .summary-preview {
-      margin-top: 8px; font-size: 13px; color: #007c8a; font-weight: 600;
-    }
+    .summary-preview { margin-top: 8px; font-size: 13px; color: #007c8a; font-weight: 600; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
   </style>
 </head>
 <body>
@@ -68,8 +67,9 @@
     <div id="loginView" class="card login-card">
       <h1>Đăng Nhập DT10</h1>
       <form id="loginForm">
-        <label>Email tài khoản (Supabase Auth)</label>
-        <input id="emailInput" type="email" required placeholder="admin@dt10.local" />
+        <label>Tên đăng nhập / Mã NV</label>
+        <input id="loginIdInput" type="text" required placeholder="VD: admin, tho1, NV01" />
+        <div class="hint">Tự động ghép @dt10.local nếu bạn không nhập @.</div>
         <label>Mật khẩu</label>
         <input id="passwordInput" type="password" required placeholder="••••••" />
         <button type="submit" class="btn-full">Đăng nhập</button>
@@ -165,9 +165,9 @@
   <script type="module">
     import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-    // THAY 2 GIÁ TRỊ NÀY TỪ SUPABASE -> PROJECT SETTINGS -> API
     const SUPABASE_URL = "https://dsqswdixknxlwwagcups.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_rSOVbsE071kZhsVJ_ilCQA_SG-mkM7_";
+    const AUTH_DOMAIN = "dt10.local";
     const QUEUE_KEY = "dt10_supabase_queue_v1";
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -187,6 +187,12 @@
       localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
       $("syncQueueBtn").textContent = `Đồng bộ chờ (${q.length})`;
     };
+
+    function toAuthEmail(rawInput) {
+      const v = String(rawInput || "").trim().toLowerCase();
+      if (!v) return "";
+      return v.includes("@") ? v : `${v}@${AUTH_DOMAIN}`;
+    }
 
     function updateMeterPreview() {
       const total = parseNum($("soLuong").value) * parseNum($("doDai").value);
@@ -222,8 +228,9 @@
       e.preventDefault();
       $("loginMsg").textContent = "Đang đăng nhập...";
       try {
+        const email = toAuthEmail($("loginIdInput").value);
         const { data, error } = await supabase.auth.signInWithPassword({
-          email: $("emailInput").value.trim(),
+          email,
           password: $("passwordInput").value
         });
         if (error) throw error;
