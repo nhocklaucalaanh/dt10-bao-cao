@@ -43,6 +43,11 @@
       width: 100%; padding: 9px 11px; border: 1px solid var(--border);
       border-radius: 10px; font-size: 13px; outline: none; background: #fff;
     }
+    select:disabled, input:disabled {
+      background: #eef4f5;
+      color: #5a767c;
+      cursor: not-allowed;
+    }
     input:focus, select:focus, textarea:focus { border-color: var(--primary); }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -228,7 +233,6 @@
 
       <!-- TAB 2: QUẢN TRỊ -->
       <div id="tabAdmin" class="hidden">
-        <!-- Danh sách xưởng -->
         <div class="card">
           <h2>Danh Sách Xưởng</h2>
           <form id="workshopForm" class="bar" style="margin-top:12px;">
@@ -238,10 +242,9 @@
           <div id="workshopChips" class="workshop-chips"></div>
         </div>
 
-        <!-- Người dùng -->
         <div class="card">
           <div class="bar">
-            <h2>Quản Lý Người Dùng & Phân Quyền Xưởng</h2>
+            <h2>Quản Lý Người Dùng</h2>
             <button id="toggleUserFormBtn" class="btn-plus" type="button" title="Thêm/Sửa người dùng">+</button>
           </div>
 
@@ -252,11 +255,11 @@
                 <div><label>Tên đăng nhập</label><input id="uLogin" required placeholder="tho1" /></div>
                 <div><label>Họ tên</label><input id="uName" required placeholder="Nguyễn Văn A" /></div>
                 <div>
-                  <label>Xưởng mặc định</label>
+                  <label>Xưởng báo cáo</label>
                   <select id="uXuong" required></select>
                 </div>
               </div>
-              <div class="grid-3" style="margin-top:8px;">
+              <div class="grid-2" style="margin-top:8px;">
                 <div>
                   <label>Vai trò</label>
                   <select id="uRole">
@@ -265,10 +268,6 @@
                   </select>
                 </div>
                 <div><label>Mật khẩu (để trống nếu giữ cũ)</label><input id="uPass" type="password" placeholder="••••••" /></div>
-                <div>
-                  <label>Xưởng được phép báo cáo</label>
-                  <div id="uWorkshopChecks" class="workshop-chips" style="margin-top:2px;"></div>
-                </div>
               </div>
               <div class="bar" style="margin-top:8px;">
                 <label class="check-inline"><input id="uActive" type="checkbox" checked /> Kích hoạt (bỏ chọn = Khóa tài khoản)</label>
@@ -286,7 +285,7 @@
               <thead>
                 <tr>
                   <th>Mã NV</th><th>Đăng nhập</th><th>Họ tên</th><th>Xưởng</th><th>Vai trò</th>
-                  <th>Xưởng phép</th><th>Trạng thái</th><th>Thao tác</th>
+                  <th>Trạng thái</th><th>Thao tác</th>
                 </tr>
               </thead>
               <tbody id="usersBody"></tbody>
@@ -312,6 +311,7 @@
     let listVisible = false;
     let usersCache = [];
     let workshopsCache = [];
+    let editingMaNv = null;
     let filterTimer = null;
 
     const $ = (id) => document.getElementById(id);
@@ -334,7 +334,6 @@
       $("syncQueueBtn").textContent = `Đồng bộ chờ (${q.length})`;
     };
 
-    // Nút + thu gọn / mở rộng
     function setCollapse(wrapId, btnId, open) {
       $(wrapId).classList.toggle("hidden", !open);
       $(btnId).textContent = open ? "−" : "+";
@@ -421,22 +420,34 @@
     function renderWorkshopSelectors() {
       const names = workshopsCache.map((w) => w.ten_xuong);
       const p = session?.profile;
-      const allowed = (!p || p.vai_tro === "Quản trị" || (p.allowed_workshops || []).includes("ALL"))
+      const isAdmin = p?.vai_tro === "Quản trị";
+
+      const allowed = isAdmin || (p?.allowed_workshops || []).includes("ALL")
         ? names
-        : names.filter((n) => (p.allowed_workshops || []).includes(n));
-      const reportOpts = (allowed.length ? allowed : [p?.xuong_lam].filter(Boolean));
+        : names.filter((n) => (p?.allowed_workshops || []).includes(n));
+      const reportOpts = allowed.length ? allowed : [p?.xuong_lam].filter(Boolean);
 
-      $("xuongLam").innerHTML = reportOpts.map((n) => `<option value="${n}">${n}</option>`).join("");
-      if (p?.xuong_lam && reportOpts.includes(p.xuong_lam)) $("xuongLam").value = p.xuong_lam;
+      const xuongEl = $("xuongLam");
+      xuongEl.innerHTML = reportOpts.map((n) => `<option value="${n}">${n}</option>`).join("");
+      if (p?.xuong_lam && reportOpts.includes(p.xuong_lam)) xuongEl.value = p.xuong_lam;
+      xuongEl.disabled = !isAdmin;
 
-      const curFilter = $("filterXuong").value;
-      $("filterXuong").innerHTML = `<option value="">Tất cả xưởng</option>` + names.map((n) => `<option value="${n}">${n}</option>`).join("");
-      if (curFilter) $("filterXuong").value = curFilter;
+      const filterEl = $("filterXuong");
+      const curFilter = filterEl.value;
+      if (!isAdmin) {
+        const fixed = p?.xuong_lam || reportOpts[0] || "";
+        filterEl.innerHTML = fixed ? `<option value="${fixed}">${fixed}</option>` : `<option value="">Xưởng của tôi</option>`;
+        filterEl.value = fixed;
+        filterEl.disabled = true;
+      } else {
+        filterEl.disabled = false;
+        filterEl.innerHTML = `<option value="">Tất cả xưởng</option>` + names.map((n) => `<option value="${n}">${n}</option>`).join("");
+        if (curFilter) filterEl.value = curFilter;
+      }
 
+      const curUXuong = $("uXuong").value;
       $("uXuong").innerHTML = names.map((n) => `<option value="${n}">${n}</option>`).join("");
-      $("uWorkshopChecks").innerHTML =
-        `<label class="check-inline" style="margin:0;"><input type="checkbox" value="ALL" /> ALL</label>` +
-        names.map((n) => `<label class="check-inline" style="margin:0;"><input type="checkbox" value="${n}" /> ${n}</label>`).join("");
+      if (curUXuong && names.includes(curUXuong)) $("uXuong").value = curUXuong;
 
       $("workshopChips").innerHTML = workshopsCache.map((w) => `
         <span class="chip">${w.ten_xuong}<button type="button" data-del-ws="${w.id}" title="Xóa xưởng">×</button></span>
@@ -525,8 +536,9 @@
     $("reportForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!session) return;
+      const isAdmin = session.profile.vai_tro === "Quản trị";
       const payload = {
-        xuong_lam: $("xuongLam").value,
+        xuong_lam: isAdmin ? $("xuongLam").value : (session.profile.xuong_lam || $("xuongLam").value),
         ngay_thang: $("ngayThang").value,
         quy_cach: $("quyCach").value.trim(),
         so_luong: parseExprNum($("soLuong").value),
@@ -574,7 +586,6 @@
       renderReports();
     }
 
-    // Tự động load khi đổi ngày/tháng/xưởng/mã NV
     $("presetRange").addEventListener("change", () => {
       if ($("presetRange").value === "custom") return;
       loadReports();
@@ -642,18 +653,18 @@
     });
 
     $("workshopChips").addEventListener("click", async (e) => {
-      const id = e.target.dataset.delWs;
-      if (!id) return;
-      const { error } = await supabase.rpc("dt10_workshop_delete", { p_token: session.token, p_id: Number(id) });
+      const btn = e.target.closest("button[data-del-ws]");
+      if (!btn) return;
+      const { error } = await supabase.rpc("dt10_workshop_delete", { p_token: session.token, p_id: Number(btn.dataset.delWs) });
       if (error) { $("adminMsg").textContent = error.message; return; }
       await loadWorkshops();
     });
 
     // Người dùng CRUD
     function resetUserForm() {
+      editingMaNv = null;
       $("userForm").reset();
       $("uActive").checked = true;
-      $("uWorkshopChecks").querySelectorAll("input[type=checkbox]").forEach((cb) => { cb.checked = cb.value === "ALL"; });
     }
     $("resetUserFormBtn").addEventListener("click", resetUserForm);
 
@@ -662,28 +673,32 @@
       const { data, error } = await supabase.rpc("dt10_admin_users_list", { p_token: session.token });
       if (error) { $("adminMsg").textContent = error.message; return; }
       usersCache = data || [];
-      $("usersBody").innerHTML = usersCache.map((u) => `
-        <tr>
-          <td>${u.ma_nv}</td><td>${u.ten_dang_nhap}</td><td>${u.ho_ten}</td><td>${u.xuong_lam}</td><td>${u.vai_tro}</td>
-          <td>${(u.allowed_workshops || []).join(", ")}</td>
-          <td><span class="badge ${u.kich_hoat ? "" : "badge-off"}">${u.kich_hoat ? "Hoạt động" : "Đã khóa"}</span></td>
-          <td>
-            <button type="button" class="btn-secondary" data-edit="${u.ma_nv}">Sửa</button>
-            <button type="button" class="btn-secondary" data-toggle="${u.ma_nv}">${u.kich_hoat ? "Khóa" : "Mở"}</button>
-            <button type="button" class="btn-danger" data-delete="${u.ma_nv}">Xóa</button>
-          </td>
-        </tr>
-      `).join("");
+      $("usersBody").innerHTML = usersCache.map((u) => {
+        const ws = u.vai_tro === "Quản trị" ? "ALL" : (u.xuong_lam || "");
+        return `
+          <tr>
+            <td>${u.ma_nv}</td><td>${u.ten_dang_nhap}</td><td>${u.ho_ten}</td><td>${ws}</td><td>${u.vai_tro}</td>
+            <td><span class="badge ${u.kich_hoat ? "" : "badge-off"}">${u.kich_hoat ? "Hoạt động" : "Đã khóa"}</span></td>
+            <td class="bar" style="gap:6px;">
+              <button type="button" class="btn-secondary" data-action="edit" data-manv="${u.ma_nv}">Sửa</button>
+              <button type="button" class="btn-secondary" data-action="toggle" data-manv="${u.ma_nv}">${u.kich_hoat ? "Khóa" : "Mở"}</button>
+              <button type="button" class="btn-danger" data-action="delete" data-manv="${u.ma_nv}">Xóa</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
     }
 
     $("usersBody").addEventListener("click", async (e) => {
-      const editId = e.target.dataset.edit;
-      const toggleId = e.target.dataset.toggle;
-      const deleteId = e.target.dataset.delete;
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const u = usersCache.find((x) => String(x.ma_nv) === String(btn.dataset.manv));
+      if (!u) return;
+      $("adminMsg").textContent = "";
 
-      if (editId) {
-        const u = usersCache.find((x) => x.ma_nv === editId);
-        if (!u) return;
+      if (action === "edit") {
+        editingMaNv = u.ma_nv;
         setCollapse("userFormWrap", "toggleUserFormBtn", true);
         $("uMaNv").value = u.ma_nv;
         $("uLogin").value = u.ten_dang_nhap;
@@ -692,48 +707,68 @@
         $("uRole").value = u.vai_tro;
         $("uPass").value = "";
         $("uActive").checked = !!u.kich_hoat;
-        const set = new Set(u.allowed_workshops || []);
-        $("uWorkshopChecks").querySelectorAll("input[type=checkbox]").forEach((cb) => { cb.checked = set.has(cb.value); });
+        $("userForm").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        return;
       }
-      if (toggleId) {
-        const u = usersCache.find((x) => x.ma_nv === toggleId);
-        if (!u) return;
-        const { error } = await supabase.rpc("dt10_admin_user_upsert", {
-          p_token: session.token, p_ma_nv: u.ma_nv, p_ten_dang_nhap: u.ten_dang_nhap,
-          p_ho_ten: u.ho_ten, p_xuong_lam: u.xuong_lam, p_vai_tro: u.vai_tro,
-          p_kich_hoat: !u.kich_hoat, p_password: null,
-          p_allowed_workshops: u.allowed_workshops || ["ALL"], p_allowed_parts: ["ALL"], p_can_report_for_others: false
+
+      if (action === "toggle") {
+        const nextActive = !u.kich_hoat;
+        const allowedWs = u.vai_tro === "Quản trị" ? ["ALL"] : [u.xuong_lam].filter(Boolean);
+        const { data, error } = await supabase.rpc("dt10_admin_user_upsert", {
+          p_token: session.token,
+          p_ma_nv: u.ma_nv,
+          p_ten_dang_nhap: u.ten_dang_nhap,
+          p_ho_ten: u.ho_ten,
+          p_xuong_lam: u.xuong_lam,
+          p_vai_tro: u.vai_tro,
+          p_kich_hoat: nextActive,
+          p_password: null,
+          p_allowed_workshops: allowedWs.length ? allowedWs : ["ALL"],
+          p_allowed_parts: ["ALL"],
+          p_can_report_for_others: false,
+          p_orig_ma_nv: u.ma_nv
         });
-        if (error) { $("adminMsg").textContent = error.message; return; }
+        if (error) { $("adminMsg").textContent = "Lỗi khóa/mở: " + error.message; return; }
+        if (data && data.ok === false) { $("adminMsg").textContent = data.error || "Thao tác thất bại."; return; }
+        $("adminMsg").textContent = nextActive ? `Đã mở khóa ${u.ma_nv}.` : `Đã khóa ${u.ma_nv}.`;
         await loadUsers();
+        return;
       }
-      if (deleteId) {
-        if (!confirm(`Xóa tài khoản ${deleteId}?`)) return;
-        const { error } = await supabase.rpc("dt10_admin_user_delete", { p_token: session.token, p_ma_nv: deleteId });
-        if (error) { $("adminMsg").textContent = error.message; return; }
-        $("adminMsg").textContent = `Đã xóa ${deleteId}.`;
+
+      if (action === "delete") {
+        if (!confirm(`Xóa tài khoản ${u.ma_nv} (${u.ho_ten})?`)) return;
+        const { error } = await supabase.rpc("dt10_admin_user_delete", { p_token: session.token, p_ma_nv: u.ma_nv });
+        if (error) { $("adminMsg").textContent = "Lỗi xóa: " + error.message; return; }
+        if (editingMaNv === u.ma_nv) resetUserForm();
+        $("adminMsg").textContent = `Đã xóa ${u.ma_nv}.`;
         await loadUsers();
       }
     });
 
     $("userForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const checkedWs = [...$("uWorkshopChecks").querySelectorAll("input[type=checkbox]:checked")].map((cb) => cb.value);
-      const { error } = await supabase.rpc("dt10_admin_user_upsert", {
+      const role = $("uRole").value;
+      const xuong = $("uXuong").value;
+      const allowedWs = role === "Quản trị" ? ["ALL"] : [xuong].filter(Boolean);
+
+      const { data, error } = await supabase.rpc("dt10_admin_user_upsert", {
         p_token: session.token,
         p_ma_nv: $("uMaNv").value.trim(),
         p_ten_dang_nhap: $("uLogin").value.trim(),
         p_ho_ten: $("uName").value.trim(),
-        p_xuong_lam: $("uXuong").value,
-        p_vai_tro: $("uRole").value,
+        p_xuong_lam: xuong,
+        p_vai_tro: role,
         p_kich_hoat: $("uActive").checked,
         p_password: $("uPass").value || null,
-        p_allowed_workshops: checkedWs.length ? checkedWs : ["ALL"],
+        p_allowed_workshops: allowedWs.length ? allowedWs : ["ALL"],
         p_allowed_parts: ["ALL"],
-        p_can_report_for_others: false
+        p_can_report_for_others: false,
+        p_orig_ma_nv: editingMaNv
       });
-      if (error) { $("adminMsg").textContent = error.message; return; }
+      if (error) { $("adminMsg").textContent = "Lỗi lưu: " + error.message; return; }
+      if (data && data.ok === false) { $("adminMsg").textContent = data.error || "Lưu thất bại."; return; }
       $("uPass").value = "";
+      editingMaNv = null;
       $("adminMsg").textContent = "Đã lưu người dùng.";
       await loadUsers();
     });
