@@ -418,41 +418,53 @@
     $("tabAdminBtn").addEventListener("click", () => setTab("admin"));
 
     function renderWorkshopSelectors() {
-      const names = workshopsCache.map((w) => w.ten_xuong);
-      const p = session?.profile;
-      const isAdmin = p?.vai_tro === "Quản trị";
+	  const names = workshopsCache.map((w) => w.ten_xuong);
+	  const p = session?.profile;
+	  const isAdmin = p?.vai_tro === "Quản trị";
 
-      const allowed = isAdmin || (p?.allowed_workshops || []).includes("ALL")
-        ? names
-        : names.filter((n) => (p?.allowed_workshops || []).includes(n));
-      const reportOpts = allowed.length ? allowed : [p?.xuong_lam].filter(Boolean);
+	  const reportOpts = isAdmin
+	    ? (names.length ? names : [p?.xuong_lam].filter(Boolean))
+	    : [p?.xuong_lam].filter(Boolean);
 
-      const xuongEl = $("xuongLam");
-      xuongEl.innerHTML = reportOpts.map((n) => `<option value="${n}">${n}</option>`).join("");
-      if (p?.xuong_lam && reportOpts.includes(p.xuong_lam)) xuongEl.value = p.xuong_lam;
-      xuongEl.disabled = !isAdmin;
+	  const xuongEl = $("xuongLam");
+	  xuongEl.innerHTML = reportOpts.map((n) => `<option value="${n}">${n}</option>`).join("");
+	  if (p?.xuong_lam && reportOpts.includes(p.xuong_lam)) {
+	    xuongEl.value = p.xuong_lam;
+	  } else if (reportOpts.length) {
+	    xuongEl.value = reportOpts[0];
+	  } else {
+	    xuongEl.value = "";
+	  }
+	  xuongEl.disabled = !isAdmin;
 
-      const filterEl = $("filterXuong");
-      const curFilter = filterEl.value;
-      if (!isAdmin) {
-        const fixed = p?.xuong_lam || reportOpts[0] || "";
-        filterEl.innerHTML = fixed ? `<option value="${fixed}">${fixed}</option>` : `<option value="">Xưởng của tôi</option>`;
-        filterEl.value = fixed;
-        filterEl.disabled = true;
-      } else {
-        filterEl.disabled = false;
-        filterEl.innerHTML = `<option value="">Tất cả xưởng</option>` + names.map((n) => `<option value="${n}">${n}</option>`).join("");
-        if (curFilter) filterEl.value = curFilter;
-      }
+	  const filterEl = $("filterXuong");
+	  const curFilter = filterEl.value;
+	  if (!isAdmin) {
+	    const fixed = p?.xuong_lam || reportOpts[0] || "";
+	    filterEl.innerHTML = fixed
+	      ? `<option value="${fixed}">${fixed}</option>`
+	      : `<option value="">Xưởng của tôi</option>`;
+	    filterEl.value = fixed;
+	    filterEl.disabled = true;
+	  } else {
+	    filterEl.disabled = false;
+	    filterEl.innerHTML =
+	      `<option value="">Tất cả xưởng</option>` +
+	      names.map((n) => `<option value="${n}">${n}</option>`).join("");
+	    if (curFilter) filterEl.value = curFilter;
+	  }
 
-      const curUXuong = $("uXuong").value;
-      $("uXuong").innerHTML = names.map((n) => `<option value="${n}">${n}</option>`).join("");
-      if (curUXuong && names.includes(curUXuong)) $("uXuong").value = curUXuong;
+	  const curUXuong = $("uXuong").value;
+	  $("uXuong").innerHTML = names.map((n) => `<option value="${n}">${n}</option>`).join("");
+	  if (curUXuong && names.includes(curUXuong)) $("uXuong").value = curUXuong;
 
-      $("workshopChips").innerHTML = workshopsCache.map((w) => `
-        <span class="chip">${w.ten_xuong}<button type="button" data-del-ws="${w.id}" title="Xóa xưởng">×</button></span>
-      `).join("");
-    }
+	  $("workshopChips").innerHTML = workshopsCache
+	    .map(
+	      (w) =>
+	        `<span class="chip">${w.ten_xuong}<button type="button" data-del-ws="${w.id}" title="Xóa xưởng">×</button></span>`
+	    )
+	    .join("");
+	}
 
     async function loadWorkshops() {
       if (!session) return;
